@@ -1,0 +1,80 @@
+{
+  "projectType": "general",
+  "projectName": "FastRoute Implementation Guide",
+  "projectDescription": "A practical guide and example implementation of nikic/FastRoute library for building PHP web application routing.",
+  "theme": "mint",
+  "primaryColor": "#8B5CF6",
+  "lightColor": "#A78BFA",
+  "darkColor": "#6D28D9",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Core Concepts",
+        "pages": [
+          "concepts/routing-basics",
+          "concepts/route-dispatcher",
+          "concepts/route-groups",
+          "concepts/route-parameters"
+        ]
+      },
+      {
+        "group": "Implementation Guide",
+        "pages": [
+          "guide/project-structure",
+          "guide/api-routes",
+          "guide/web-routes",
+          "guide/handlers",
+          "guide/organizing-routes"
+        ]
+      },
+      {
+        "group": "Server Configuration",
+        "pages": [
+          "server/apache-setup",
+          "server/nginx-setup"
+        ]
+      },
+      {
+        "group": "Examples",
+        "pages": [
+          "examples/basic-routing",
+          "examples/rest-api",
+          "examples/dynamic-parameters",
+          "examples/http-methods"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Simple FastRoute integration",
+    "Separate API and web routes",
+    "Dynamic route parameters with regex validation",
+    "HTTP method-based routing (GET, POST, DELETE)",
+    "Route grouping for organized API structure",
+    "Content-type handling for JSON and HTML"
+  ],
+  "publicApiSurface": [
+    "GET /api/test",
+    "POST /api/test",
+    "GET /api/items",
+    "POST /api/items",
+    "GET /api/items/1",
+    "GET /api/test/{id}/test/{id2}",
+    "DELETE /api/test/delete/{id}",
+    "POST /api/test/{test}",
+    "GET /api/class",
+    "GET /api/projects/testing/test",
+    "GET /api/projects/",
+    "GET /api/tasks/",
+    "GET /",
+    "GET /about"
+  ]
+}
