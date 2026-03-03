@@ -1,0 +1,219 @@
+---
+title: 'Route Parameters'
+description: 'Work with dynamic route parameters and regex validation'
+---
+
+## Introduction
+
+Route parameters allow you to capture dynamic values from URLs. Instead of defining a separate route for every possible value, you can use parameter placeholders that match a pattern and extract the values for use in your handlers.
+
+## Basic Parameter Syntax
+
+Parameters are defined using curly braces `{paramName}` in your route pattern:
+
+```php
+$r->get('/user/{id}', 'get_user');
+```
+
+This will match `/user/123`, `/user/abc`, `/user/anything`.
+
+## Regex Validation
+
+FastRoute allows you to specify regex patterns to validate parameters using the syntax `{paramName:pattern}`:
+
+```php
+$r->get('/user/{id:\d+}', 'get_user');
+```
+
+This will only match `/user/123` (digits), but not `/user/abc`.
+
+## Real-World Examples
+
+Here are examples from the source code showing different parameter patterns:
+
+### Multiple Parameters
+
+Capture multiple dynamic values in a single route:
+
+```php api.php
+$r->get('/api/test/{id:\d+}/test/{id2:\d+}', 'getid');
+```
+
+This route matches URLs like `/api/test/123/test/456`, capturing:
+- `id` = 123
+- `id2` = 456
+
+<Note>
+Both parameters use `\d+` pattern, which matches one or more digits.
+</Note>
+
+### DELETE with Parameter
+
+Use parameters with different HTTP methods:
+
+```php api.php
+$r->delete('/api/test/delete/{id:\d+}', 'delete');
+```
+
+This matches `DELETE /api/test/delete/42` and captures `id` = 42.
+
+### POST with Parameter
+
+Combine parameters with POST requests:
+
+```php api.php
+$r->post('/api/test/{test:\d+}', 'postdata');
+```
+
+This matches `POST /api/test/789` and captures `test` = 789.
+
+## Accessing Parameters in Handlers
+
+When a route with parameters is matched, FastRoute passes an array of parameters to your handler:
+
+```php index.php
+function getid($var){
+    if (is_array($var)) {
+        $id = $var['id'];
+        $id2 = $var['id2'];
+    }
+    echo "given id: ".$id;
+    echo "given id: ".$id2;
+}
+```
+
+The parameter array uses parameter names as keys:
+- `$var['id']` - First parameter
+- `$var['id2']` - Second parameter
+
+### Single Parameter Handler
+
+```php index.php
+function delete($var){
+    echo $var['id'];
+}
+```
+
+### With POST Data
+
+Combine route parameters with POST body data:
+
+```php index.php
+function postdata($var){
+    echo $var['test'];
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode($data);
+}
+```
+
+<Tip>
+Always check if `$var` is an array before accessing parameters to avoid errors when routes have no parameters.
+</Tip>
+
+## Common Regex Patterns
+
+| Pattern | Description | Example |
+|---------|-------------|----------|
+| `\d+` | One or more digits | Matches: 123, 45678 |
+| `\w+` | One or more word characters | Matches: abc, test_123 |
+| `[0-9]+` | One or more numbers | Matches: 123, 999 |
+| `[a-z]+` | One or more lowercase letters | Matches: hello, world |
+| `[a-zA-Z]+` | One or more letters | Matches: Hello, WORLD |
+| `.+` | One or more of any character | Matches: anything |
+
+## Parameter Examples
+
+### User ID (Numeric Only)
+```php
+$r->get('/user/{id:\d+}', 'get_user');
+// Matches: /user/123
+// Doesn't match: /user/abc
+```
+
+### Username (Alphanumeric)
+```php
+$r->get('/profile/{username:[a-zA-Z0-9_]+}', 'get_profile');
+// Matches: /profile/john_doe123
+// Doesn't match: /profile/john-doe
+```
+
+### Slug (Letters, numbers, hyphens)
+```php
+$r->get('/post/{slug:[a-z0-9-]+}', 'get_post');
+// Matches: /post/my-first-post
+// Doesn't match: /post/My_Post
+```
+
+## Multiple Parameters Example
+
+Here's a detailed breakdown of the multi-parameter route:
+
+```php api.php
+$r->get('/api/test/{id:\d+}/test/{id2:\d+}', 'getid');
+```
+
+**Request:** `GET /api/test/42/test/99`
+
+**Captured Parameters:**
+```php
+[
+    'id' => '42',
+    'id2' => '99'
+]
+```
+
+**Handler:**
+```php index.php
+function getid($var){
+    if (is_array($var)) {
+        $id = $var['id'];      // '42'
+        $id2 = $var['id2'];    // '99'
+    }
+    echo "given id: ".$id;     // given id: 42
+    echo "given id: ".$id2;    // given id: 99
+}
+```
+
+## Optional Parameters
+
+FastRoute doesn't support optional parameters directly. Instead, define multiple routes:
+
+```php
+$r->get('/user/{id:\d+}', 'get_user');
+$r->get('/user', 'get_all_users');
+```
+
+<Warning>
+Define more specific routes before less specific ones to ensure proper matching.
+</Warning>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always validate parameters">
+    Use regex patterns to ensure parameters match expected formats. This prevents invalid data from reaching your handlers.
+  </Accordion>
+  
+  <Accordion title="Use descriptive parameter names">
+    Name parameters based on what they represent: `{userId}`, `{postId}`, `{categorySlug}` instead of generic names like `{id}` or `{name}`.
+  </Accordion>
+  
+  <Accordion title="Check array before accessing">
+    Always verify `$var` is an array before accessing parameters to handle routes without parameters gracefully.
+  </Accordion>
+  
+  <Accordion title="Keep patterns simple">
+    Use the simplest regex pattern that meets your requirements. Complex patterns are harder to maintain.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Route Groups" icon="layer-group" href="/concepts/route-groups">
+    Combine parameters with route groups
+  </Card>
+  <Card title="Route Dispatcher" icon="arrows-split-up-and-left" href="/concepts/route-dispatcher">
+    Understand how parameters are passed to handlers
+  </Card>
+</CardGroup>

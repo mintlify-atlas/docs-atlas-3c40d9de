@@ -1,0 +1,89 @@
+---
+title: "Basic Routing"
+description: "Learn how to define simple routes in FastRoute"
+---
+
+## Introduction
+
+Basic routing in FastRoute allows you to define simple routes that respond to HTTP requests. Routes are defined using the `RouteCollector` object and can execute closures or reference handler functions.
+
+## Simple GET Routes
+
+The most basic routes accept a URI and a closure that gets executed when the route is matched:
+
+```php
+use FastRoute\RouteCollector;
+
+return function (RouteCollector $r) {
+    $r->get('/', function() {
+        require __DIR__ . '/../views/main.php';
+    });
+
+    $r->get('/about', function() {
+        require __DIR__ . '/../views/about.php';
+    });
+};
+```
+
+In this example:
+- The root route `/` loads the main view
+- The `/about` route loads the about view
+- Both routes respond only to GET requests
+
+## Route Files
+
+Routes are typically organized in separate files:
+
+<CodeGroup>
+```php routes/web.php
+<?php
+
+use FastRoute\RouteCollector;
+
+return function (RouteCollector $r) {
+    $r->get('/', function() {
+        require __DIR__ . '/../views/main.php';
+    });
+
+    $r->get('/about', function() {
+        require __DIR__ . '/../views/about.php';
+    });
+};
+```
+
+```php index.php
+$dispatcher = FastRoute\simpleDispatcher(function(RouteCollector $r) {
+    // Load web routes
+    $webRoutes = require __DIR__ . '/routes/web.php';
+    $webRoutes($r);
+});
+```
+</CodeGroup>
+
+## Key Concepts
+
+<CardGroup cols={2}>
+  <Card title="Route Definition" icon="route">
+    Use `$r->get()`, `$r->post()`, or other HTTP method helpers to define routes
+  </Card>
+  <Card title="Closures" icon="code">
+    Routes can execute inline closures for simple logic
+  </Card>
+  <Card title="Modular Files" icon="file">
+    Organize routes in separate files and load them in your dispatcher
+  </Card>
+  <Card title="Clean Syntax" icon="check">
+    FastRoute provides an intuitive API for route definition
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="REST API" href="/examples/rest-api" icon="server">
+    Build RESTful APIs with multiple HTTP methods
+  </Card>
+  <Card title="Dynamic Parameters" href="/examples/dynamic-parameters" icon="brackets-curly">
+    Use route parameters and regex validation
+  </Card>
+</CardGroup>

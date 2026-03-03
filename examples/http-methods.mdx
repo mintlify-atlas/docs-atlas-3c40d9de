@@ -1,0 +1,205 @@
+---
+title: "HTTP Methods"
+description: "Work with different HTTP methods in FastRoute"
+---
+
+## Introduction
+
+FastRoute supports all standard HTTP methods, allowing you to build complete RESTful APIs. Each route can respond to specific HTTP methods, and the same URI can have different handlers for different methods.
+
+## Supported HTTP Methods
+
+FastRoute provides helper methods for common HTTP verbs:
+
+```php
+$r->get('/api/items', 'items_get');        // GET request
+$r->post('/api/items', 'items_post');      // POST request
+$r->delete('/api/test/delete/{id:\d+}', 'delete');  // DELETE request
+```
+
+## Method-Specific Routes
+
+The same URI path can respond differently based on the HTTP method:
+
+<CodeGroup>
+```php GET Method
+$r->addRoute('GET', '/api/test', 'test_get');
+
+function test_get() {
+    echo json_encode(["message" => "This is the test route (GET)"]);
+}
+```
+
+```php POST Method
+$r->addRoute('POST', '/api/test', 'test_post');
+
+function test_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "POST request received", "data" => json_encode($data)]);
+}
+```
+
+```php DELETE Method
+$r->delete('/api/test/delete/{id:\d+}', 'delete');
+
+function delete($var) {
+    echo $var['id'];
+}
+```
+</CodeGroup>
+
+## Complete Example
+
+Here's a complete example showing multiple HTTP methods:
+
+```php routes/api.php
+<?php
+
+use FastRoute\RouteCollector;
+
+return function (RouteCollector $r) {
+    // GET requests
+    $r->addRoute('GET', '/api/test', 'test_get');
+    $r->addRoute('GET', '/api/items', 'items_get');
+    
+    // POST requests
+    $r->addRoute('POST', '/api/test', 'test_post');
+    $r->addRoute('POST', '/api/items', 'items_post');
+    $r->post('/api/test/{test:\d+}', 'postdata');
+    
+    // DELETE requests
+    $r->delete('/api/test/delete/{id:\d+}', 'delete');
+};
+```
+
+## Request Dispatching
+
+The dispatcher automatically routes requests based on the HTTP method:
+
+```php index.php
+$method = $_SERVER['REQUEST_METHOD']; // Request method (GET, POST, etc.)
+
+$dispatcher = FastRoute\simpleDispatcher(function(RouteCollector $r) {
+    $apiRoutes = require __DIR__ . '/routes/api.php';
+    $apiRoutes($r);
+});
+
+$routeInfo = $dispatcher->dispatch($method, $uri);
+```
+
+## Method Not Allowed
+
+FastRoute automatically handles cases where a route exists but the HTTP method is not allowed:
+
+```php index.php
+switch ($routeInfo[0]) {
+    case FastRoute\Dispatcher::METHOD_NOT_ALLOWED:
+        // Method not allowed
+        header("HTTP/1.1 405 Method Not Allowed");
+        echo json_encode(["message" => "Method not allowed"]);
+        break;
+}
+```
+
+<Tip>
+This ensures proper HTTP status codes are returned when clients use incorrect methods.
+</Tip>
+
+## Working with POST Data
+
+Access POST data in your handlers using `file_get_contents('php://input')`:
+
+```php
+function postdata($var) {
+    echo $var['test'];
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode($data);
+}
+```
+
+## HTTP Method Reference
+
+<AccordionGroup>
+  <Accordion title="GET - Retrieve Resources">
+    Used to retrieve data from the server. Should not modify any data.
+    
+    ```php
+    $r->get('/api/items', 'items_get');
+    ```
+  </Accordion>
+  
+  <Accordion title="POST - Create Resources">
+    Used to create new resources on the server.
+    
+    ```php
+    $r->post('/api/items', 'items_post');
+    ```
+  </Accordion>
+  
+  <Accordion title="DELETE - Remove Resources">
+    Used to delete resources from the server.
+    
+    ```php
+    $r->delete('/api/test/delete/{id:\d+}', 'delete');
+    ```
+  </Accordion>
+  
+  <Accordion title="addRoute() - Any Method">
+    Generic method to add routes with any HTTP method.
+    
+    ```php
+    $r->addRoute('GET', '/api/test', 'test_get');
+    $r->addRoute('POST', '/api/test', 'test_post');
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## RESTful Pattern
+
+Follow RESTful conventions for HTTP methods:
+
+<CardGroup cols={2}>
+  <Card title="GET" icon="eye">
+    Retrieve data without side effects
+  </Card>
+  <Card title="POST" icon="plus">
+    Create new resources
+  </Card>
+  <Card title="PUT" icon="pen">
+    Update existing resources
+  </Card>
+  <Card title="DELETE" icon="trash">
+    Remove resources
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Use Appropriate Methods">
+    Match HTTP methods to their semantic meaning (GET for retrieval, POST for creation, etc.)
+  </Step>
+  
+  <Step title="Handle Method Not Allowed">
+    Properly handle cases where routes exist but methods don't match
+  </Step>
+  
+  <Step title="Validate Input">
+    Always validate and sanitize input data, especially for POST and PUT requests
+  </Step>
+  
+  <Step title="Return Proper Status Codes">
+    Use appropriate HTTP status codes (200, 201, 404, 405, etc.)
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="REST API" href="/examples/rest-api" icon="server">
+    Build complete RESTful APIs with CRUD operations
+  </Card>
+  <Card title="Dynamic Parameters" href="/examples/dynamic-parameters" icon="brackets-curly">
+    Combine HTTP methods with dynamic route parameters
+  </Card>
+</CardGroup>

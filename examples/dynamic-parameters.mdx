@@ -1,0 +1,154 @@
+---
+title: "Dynamic Parameters"
+description: "Use route parameters and regex validation in FastRoute"
+---
+
+## Introduction
+
+Dynamic parameters allow you to capture values from the URL and pass them to your handler functions. FastRoute supports parameter placeholders with optional regex validation.
+
+## Basic Parameter Syntax
+
+Parameters are defined using curly braces `{}` with optional regex patterns:
+
+```php
+$r->get('/api/test/{id:\d+}/test/{id2:\d+}', 'getid');
+$r->delete('/api/test/delete/{id:\d+}', 'delete');
+$r->post('/api/test/{test:\d+}', 'postdata');
+```
+
+## Parameter Patterns
+
+The syntax for parameters is `{name:pattern}` where:
+- `name` is the parameter name
+- `pattern` is an optional regex pattern
+- `\d+` matches one or more digits
+
+<Note>
+The colon (`:`) separates the parameter name from the regex pattern. If no pattern is provided, the parameter matches any value.
+</Note>
+
+## Accessing Parameters in Handlers
+
+Parameters are passed to your handler function as an array:
+
+<CodeGroup>
+```php Multiple Parameters
+function getid($var) {
+    if (is_array($var)) {
+        $id = $var['id'];
+        $id2 = $var['id2'];
+    }
+    echo "given id: " . $id;
+    echo "given id: " . $id2;
+}
+```
+
+```php Single Parameter
+function delete($var) {
+    echo $var['id'];
+}
+```
+
+```php Parameter with POST Data
+function postdata($var) {
+    echo $var['test'];
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode($data);
+}
+```
+</CodeGroup>
+
+## Complete Example
+
+Here's a complete example showing routes with parameters:
+
+```php routes/api.php
+<?php
+
+use FastRoute\RouteCollector;
+
+return function (RouteCollector $r) {
+    // Multiple numeric parameters
+    $r->get('/api/test/{id:\d+}/test/{id2:\d+}', 'getid');
+    
+    // Delete with ID parameter
+    $r->delete('/api/test/delete/{id:\d+}', 'delete');
+    
+    // POST with parameter
+    $r->post('/api/test/{test:\d+}', 'postdata');
+};
+```
+
+## Regex Patterns
+
+Common regex patterns for route parameters:
+
+<CodeGroup>
+```php Numeric ID
+// Matches only digits (e.g., 1, 123, 9999)
+$r->get('/user/{id:\d+}', 'handler');
+```
+
+```php Alphanumeric
+// Matches letters and numbers
+$r->get('/post/{slug:[a-zA-Z0-9-]+}', 'handler');
+```
+
+```php UUID
+// Matches UUID format
+$r->get('/resource/{uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}}', 'handler');
+```
+
+```php Any Value
+// Matches any value except forward slash
+$r->get('/file/{filename:.+}', 'handler');
+```
+</CodeGroup>
+
+## Handler Implementation
+
+The dispatcher passes matched parameters to your handler:
+
+```php index.php
+switch ($routeInfo[0]) {
+    case FastRoute\Dispatcher::FOUND:
+        // Route found, call the handler
+        $handler = $routeInfo[1];
+        $var = $routeInfo[2];
+        call_user_func($handler, $var);
+        break;
+}
+```
+
+<Warning>
+Always validate and sanitize parameter values in your handlers, even when using regex patterns in routes.
+</Warning>
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Resource IDs" icon="hashtag">
+    Capture numeric IDs for database lookups
+  </Card>
+  <Card title="Slugs" icon="link">
+    Use human-readable URLs with slug parameters
+  </Card>
+  <Card title="Multiple Params" icon="list">
+    Combine multiple parameters in a single route
+  </Card>
+  <Card title="Validation" icon="shield-check">
+    Use regex patterns to validate input format
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="HTTP Methods" href="/examples/http-methods" icon="list">
+    Learn about different HTTP method support
+  </Card>
+  <Card title="REST API" href="/examples/rest-api" icon="server">
+    Build complete RESTful APIs
+  </Card>
+</CardGroup>

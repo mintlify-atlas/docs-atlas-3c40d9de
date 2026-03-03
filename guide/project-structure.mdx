@@ -1,0 +1,119 @@
+---
+title: 'Project Structure'
+description: 'Understanding the FastRoute project organization and file structure'
+---
+
+A well-organized project structure makes it easier to maintain and scale your FastRoute application. This guide explains the recommended directory layout and the purpose of each component.
+
+## Directory Structure
+
+Here's the recommended structure for a FastRoute application:
+
+```
+project-root/
+├── index.php              # Main entry point and dispatcher
+├── routes/
+│   ├── api.php           # API route definitions
+│   └── web.php           # Web route definitions
+├── v1/
+│   └── test.php          # Class-based handlers
+├── views/
+│   ├── main.php          # View templates
+│   └── about.php
+├── vendor/                # Composer dependencies
+└── composer.json          # Project dependencies
+```
+
+## Core Files
+
+### index.php - Main Entry Point
+
+The `index.php` file is the main entry point of your application. It handles:
+
+- Autoloading dependencies
+- Request parsing
+- Route dispatching
+- Response handling
+
+```php index.php
+<?php
+
+// Autoload Composer dependencies
+require 'vendor/autoload.php';
+
+use FastRoute\RouteCollector;
+
+$request_uri = $_SERVER['REQUEST_URI'];
+$method = $_SERVER['REQUEST_METHOD'];
+
+$uri = parse_url($request_uri, PHP_URL_PATH);
+
+// Create dispatcher and load routes
+$dispatcher = FastRoute\simpleDispatcher(function(RouteCollector $r) {
+    // Load API routes
+    $apiRoutes = require __DIR__ . '/routes/api.php';
+    $apiRoutes($r);
+    
+    // Load web routes
+    $webRoutes = require __DIR__ . '/routes/web.php';
+    $webRoutes($r);
+});
+```
+
+<Tip>
+The `index.php` file should remain clean and focused on dispatching. Move route definitions to separate files in the `routes/` directory.
+</Tip>
+
+### routes/ Directory
+
+The `routes/` directory contains your route definitions, organized by type:
+
+- **api.php** - API endpoints that return JSON responses
+- **web.php** - Web routes that return HTML views
+
+This separation makes it easier to:
+- Apply different middleware or headers
+- Manage API versioning
+- Keep related routes together
+
+### Handler Classes
+
+Handler classes (like `v1/test.php`) contain reusable logic for processing requests. This keeps your route definitions clean and promotes code reuse.
+
+### views/ Directory
+
+The `views/` directory stores your HTML templates and view files that are rendered for web routes.
+
+## Benefits of This Structure
+
+<CardGroup cols={2}>
+  <Card title="Separation of Concerns" icon="layer-group">
+    Routes, handlers, and views are separated into logical directories
+  </Card>
+  <Card title="Scalability" icon="chart-line">
+    Easy to add new route files as your application grows
+  </Card>
+  <Card title="Maintainability" icon="wrench">
+    Clear organization makes code easier to find and update
+  </Card>
+  <Card title="Team Collaboration" icon="users">
+    Multiple developers can work on different route files simultaneously
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Routes" icon="code" href="/guide/api-routes">
+    Learn how to define API routes
+  </Card>
+  <Card title="Web Routes" icon="browser" href="/guide/web-routes">
+    Learn how to define web routes
+  </Card>
+  <Card title="Route Handlers" icon="function" href="/guide/handlers">
+    Understand different handler types
+  </Card>
+  <Card title="Organizing Routes" icon="folder-tree" href="/guide/organizing-routes">
+    Best practices for organizing routes
+  </Card>
+</CardGroup>

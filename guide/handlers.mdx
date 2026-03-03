@@ -1,0 +1,349 @@
+---
+title: 'Route Handlers'
+description: 'Understanding different types of route handlers and when to use them'
+---
+
+Route handlers are the functions or methods that execute when a route is matched. FastRoute supports multiple handler types, giving you flexibility in how you organize your code.
+
+## Handler Types
+
+FastRoute supports three main types of handlers:
+
+1. **Function-based handlers** - Simple functions defined in your main file
+2. **Class-based handlers** - Methods from instantiated classes
+3. **Inline closures** - Anonymous functions defined directly in routes
+
+## Function-Based Handlers
+
+Function-based handlers are simple PHP functions that are called when a route matches.
+
+### Defining Function Handlers
+
+```php index.php
+function test_get() {
+    echo json_encode(["message" => "This is the test route (GET)"]);
+}
+
+function test_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "POST request received", "data" => json_encode($data)]);
+}
+
+function items_get() {
+    echo json_encode(["items" => ["item1", "item2", "item3"]]);
+}
+
+function items_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "Item created", "item" => $data]);
+}
+```
+
+### Using Function Handlers in Routes
+
+```php routes/api.php
+$r->addRoute('GET', '/api/test', 'test_get');
+$r->addRoute('POST', '/api/test', 'test_post');
+$r->addRoute('GET', '/api/items', 'items_get');
+$r->addRoute('POST', '/api/items', 'items_post');
+```
+
+<Note>
+Function handlers are referenced by their name as a string (e.g., `'test_get'`).
+</Note>
+
+### Handlers with Route Parameters
+
+Handlers receive route parameters as an array argument:
+
+```php index.php
+function getid($var) {
+    if (is_array($var)) {
+        $id = $var['id'];
+        $id2 = $var['id2'];
+    }
+    echo "given id: ".$id;
+    echo "given id: ".$id2;
+}
+
+function delete($var) {
+    echo $var['id'];
+}
+
+function postdata($var) {
+    echo $var['test'];
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode($data);
+}
+```
+
+Used with parameterized routes:
+
+```php routes/api.php
+$r->get('/api/test/{id:\d+}/test/{id2:\d+}', 'getid');
+$r->delete('/api/test/delete/{id:\d+}', 'delete');
+$r->post('/api/test/{test:\d+}', 'postdata');
+```
+
+### When to Use Function Handlers
+
+<CardGroup cols={2}>
+  <Card title="Simple Endpoints" icon="bolt">
+    Quick, straightforward endpoints with minimal logic
+  </Card>
+  <Card title="Small Projects" icon="diagram-project">
+    Projects with a limited number of routes
+  </Card>
+  <Card title="Prototyping" icon="flask">
+    Rapid development and testing of ideas
+  </Card>
+  <Card title="Standalone Routes" icon="route">
+    Routes that don't share logic with others
+  </Card>
+</CardGroup>
+
+## Class-Based Handlers
+
+Class-based handlers organize related functionality into reusable classes.
+
+### Defining a Handler Class
+
+```php v1/test.php
+<?php
+
+class testing {
+
+    public function display($id) {
+        echo "given id: ".$id;
+    }
+
+    public function hello() {
+        echo "Hello this class function call worked";
+    }
+
+    public function displaydata($id, $data) {
+        echo json_encode($data);
+        echo $id;
+    }
+}
+```
+
+### Using Class Handlers in Routes
+
+Include the class file and create an instance:
+
+```php routes/api.php
+include __DIR__."/../v1/test.php";
+$obj = new testing;
+
+return function (RouteCollector $r) {
+    $obj = new testing;
+    
+    $r->addGroup('/api/projects', function (FastRoute\RouteCollector $r) use($obj) {
+        $r->get('/testing/test', function() use($obj) {
+            $obj->hello();
+        });
+        $r->get("/", function() use($obj) {
+            $obj->display(1);
+        });
+    });
+    
+    $r->addGroup('/api/tasks', function (FastRoute\RouteCollector $r) use($obj) {
+        $r->get("/", function() use($obj) {
+            $obj->display(2);
+        });
+    });
+
+    $r->get('/api/class', function() use($obj) {
+        $obj->hello();
+    });
+};
+```
+
+<Tip>
+Use the `use($obj)` syntax to make the class instance available inside closures.
+</Tip>
+
+### When to Use Class Handlers
+
+<CardGroup cols={2}>
+  <Card title="Shared Logic" icon="share-nodes">
+    Multiple routes that need access to common methods
+  </Card>
+  <Card title="Complex Business Logic" icon="gears">
+    Routes requiring substantial processing or validation
+  </Card>
+  <Card title="Testability" icon="vial">
+    Code that needs to be unit tested
+  </Card>
+  <Card title="Large Projects" icon="building">
+    Applications with many routes and features
+  </Card>
+</CardGroup>
+
+## Inline Closure Handlers
+
+Inline closures are anonymous functions defined directly in the route definition.
+
+### Basic Closure Handler
+
+```php routes/web.php
+$r->get('/', function() {
+    require __DIR__ . '/../views/main.php';
+});
+
+$r->get('/about', function() {
+    require __DIR__ . '/../views/about.php';
+});
+```
+
+### Closures with Parameters
+
+```php
+$r->get('/user/{id:\d+}', function($vars) {
+    $userId = $vars['id'];
+    echo json_encode(["user_id" => $userId]);
+});
+```
+
+### Closures with External Dependencies
+
+```php routes/api.php
+$obj = new testing;
+
+$r->get('/api/class', function() use($obj) {
+    $obj->hello();
+});
+```
+
+### When to Use Inline Closures
+
+<CardGroup cols={2}>
+  <Card title="View Rendering" icon="file-code">
+    Routes that simply load a view file
+  </Card>
+  <Card title="Single-Use Logic" icon="1">
+    Logic that won't be reused elsewhere
+  </Card>
+  <Card title="Quick Prototypes" icon="rocket">
+    Fast development without creating separate files
+  </Card>
+  <Card title="Glue Code" icon="link">
+    Simple bridges between routes and handlers
+  </Card>
+</CardGroup>
+
+## How Handlers Are Called
+
+The dispatcher calls handlers using `call_user_func()`:
+
+```php index.php
+switch ($routeInfo[0]) {
+    case FastRoute\Dispatcher::FOUND:
+        // Route found, call the handler
+        $handler = $routeInfo[1];
+        $var = $routeInfo[2];
+        call_user_func($handler, $var);
+        break;
+}
+```
+
+<Note>
+The `$var` parameter contains an associative array of route parameters (e.g., `['id' => '123']`).
+</Note>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Choose the Right Handler Type">
+    - Use **function handlers** for simple, standalone endpoints
+    - Use **class handlers** for complex logic and code reuse
+    - Use **closures** for view rendering and simple glue code
+  </Accordion>
+  
+  <Accordion title="Handle Request Data Properly">
+    ```php
+    // For POST/PUT/PATCH requests
+    $data = json_decode(file_get_contents('php://input'), true);
+    
+    // For GET requests
+    $param = $_GET['param'] ?? 'default';
+    ```
+  </Accordion>
+  
+  <Accordion title="Return Consistent Responses">
+    ```php
+    // API responses should be consistent JSON
+    echo json_encode([
+        "status" => "success",
+        "data" => $result
+    ]);
+    ```
+  </Accordion>
+  
+  <Accordion title="Validate Input">
+    Always validate and sanitize route parameters and request data before using them.
+  </Accordion>
+</AccordionGroup>
+
+## Complete Handler Examples
+
+Here's a complete set of handler examples from the source code:
+
+```php index.php
+function helloworld() {
+    echo json_encode(["hello"=>"HELLO WORLD! API IS WORKING LESGO!"]);
+}
+
+function test_get() {
+    echo json_encode(["message" => "This is the test route (GET)"]);
+}
+
+function test_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "POST request received", "data" => json_encode($data)]);
+}
+
+function items_get() {
+    echo json_encode(["items" => ["item1", "item2", "item3"]]);
+}
+
+function items_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "Item created", "item" => $data]);
+}
+
+function item_get_1() {
+    echo json_encode(["item" => ["id" => 1, "name" => "Item 1"]]);
+}
+
+function getid($var) {
+    if (is_array($var)) {
+        $id = $var['id'];
+        $id2 = $var['id2'];
+    }
+    echo "given id: ".$id;
+    echo "given id: ".$id2;
+}
+
+function delete($var) {
+    echo $var['id'];
+}
+
+function postdata($var) {
+    echo $var['test'];
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode($data);
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Organizing Routes" icon="folder-tree" href="/guide/organizing-routes">
+    Learn how to organize routes into separate files
+  </Card>
+  <Card title="API Routes" icon="code" href="/guide/api-routes">
+    Create API endpoints with handlers
+  </Card>
+</CardGroup>

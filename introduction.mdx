@@ -1,0 +1,72 @@
+---
+title: Introduction to FastRoute
+description: A lightweight, fast HTTP routing library for PHP applications
+---
+
+# Introduction to FastRoute
+
+FastRoute is a high-performance HTTP request router for PHP. It provides a simple and efficient way to map HTTP requests to your application handlers, making it perfect for building REST APIs and web applications.
+
+## What is FastRoute?
+
+FastRoute is a routing library created by Nikita Popov that focuses on speed and simplicity. Unlike full-featured frameworks, FastRoute does one thing exceptionally well: routing HTTP requests to their corresponding handlers.
+
+<Info>
+FastRoute uses a highly optimized regular expression-based dispatcher that makes routing decisions in microseconds, even with hundreds of routes.
+</Info>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Blazing Fast" icon="bolt">
+    Optimized route matching with minimal overhead, perfect for high-performance applications
+  </Card>
+  
+  <Card title="Route Parameters" icon="brackets-curly">
+    Support for dynamic route segments with custom regex patterns for validation
+  </Card>
+  
+  <Card title="HTTP Method Routing" icon="code">
+    Define routes for specific HTTP methods (GET, POST, PUT, DELETE, etc.)
+  </Card>
+  
+  <Card title="Route Groups" icon="layer-group">
+    Organize routes with common prefixes using route groups
+  </Card>
+  
+  <Card title="Lightweight" icon="feather">
+    Minimal dependencies and small footprint - just install and start routing
+  </Card>
+  
+  <Card title="Flexible Handlers" icon="wand-magic-sparkles">
+    Use functions, closures, or class methods as route handlers
+  </Card>
+</CardGroup>
+
+## Why Choose FastRoute?
+
+**Performance**: FastRoute is one of the fastest PHP routers available, using efficient algorithms for route matching.
+
+**Simplicity**: The API is straightforward and easy to learn. Define routes, specify handlers, and you're done.
+
+**Flexibility**: Works with any PHP application structure - use it as a standalone router or integrate it into existing projects.
+
+**Battle-Tested**: Used by popular frameworks like Slim Framework and trusted by thousands of developers worldwide.
+
+## Use Cases
+
+FastRoute is ideal for:
+
+- Building REST APIs
+- Creating microservices
+- Developing lightweight web applications
+- Adding routing to existing PHP projects
+- Learning routing fundamentals
+
+<Note>
+This guide demonstrates a practical implementation of FastRoute with separated route files, making it easy to organize and scale your application.
+</Note>
+
+## Next Steps
+
+Ready to get started? Continue to the [Installation](/installation) guide to set up FastRoute in your project.

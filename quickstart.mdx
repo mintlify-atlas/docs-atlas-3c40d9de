@@ -1,80 +1,313 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart Guide
+description: Create your first routes and get a working application in minutes
 ---
 
-## Get started in three steps
+# Quickstart Guide
 
-Get your documentation site running locally and make your first customization.
+Get your FastRoute application up and running with working routes in just a few minutes.
 
-### Step 1: Set up your local environment
+## Creating the Main Router
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+Let's start by setting up the main routing file that will handle all incoming requests.
+
+<Steps>
+  <Step title="Create index.php">
+    Create your main entry point with the FastRoute dispatcher:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```php index.php
+    <?php
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    // Autoload Composer dependencies
+    require 'vendor/autoload.php';
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    use FastRoute\RouteCollector;
+    
+    // Get request information
+    $request_uri = $_SERVER['REQUEST_URI'];
+    $method = $_SERVER['REQUEST_METHOD'];
+    
+    // Parse the URI path
+    $uri = parse_url($request_uri, PHP_URL_PATH);
+    
+    // Create the dispatcher
+    $dispatcher = FastRoute\simpleDispatcher(function(RouteCollector $r) {
+        // Load API routes
+        $apiRoutes = require __DIR__ . '/routes/api.php';
+        $apiRoutes($r);
+        
+        // Load web routes
+        $webRoutes = require __DIR__ . '/routes/web.php';
+        $webRoutes($r);
+    });
+    
+    // Dispatch the current request
+    $routeInfo = $dispatcher->dispatch($method, $uri);
+    ```
+    
+    <Info>
+    This structure separates route definitions into different files, making your application easier to maintain.
+    </Info>
+  </Step>
+  
+  <Step title="Handle Route Responses">
+    Add response handling based on the routing result:
+    
+    ```php index.php
+    // Set appropriate content type
+    if (strpos($uri, '/api/') === 0) {
+        header('Content-Type: application/json; charset=utf-8');
+    } else {
+        header('Content-Type: text/html; charset=utf-8');
+    }
+    
+    switch ($routeInfo[0]) {
+        case FastRoute\Dispatcher::NOT_FOUND:
+            // Route not found
+            header("HTTP/1.1 404 Not Found");
+            echo json_encode(["message" => "Route not found"]);
+            break;
+    
+        case FastRoute\Dispatcher::METHOD_NOT_ALLOWED:
+            // Method not allowed
+            header("HTTP/1.1 405 Method Not Allowed");
+            echo json_encode(["message" => "Method not allowed"]);
+            break;
+    
+        case FastRoute\Dispatcher::FOUND:
+            // Route found, call the handler
+            $handler = $routeInfo[1];
+            $vars = $routeInfo[2];
+            call_user_func($handler, $vars);
+            break;
+    }
+    ```
+  </Step>
+  
+  <Step title="Create Web Routes">
+    Create `routes/web.php` for your web application routes:
+    
+    ```php routes/web.php
+    <?php
+    
+    use FastRoute\RouteCollector;
+    
+    return function (RouteCollector $r) {
+        
+        $r->get('/', function() {
+            require __DIR__ . '/../views/main.php';
+        });
+    
+        $r->get('/about', function() {
+            require __DIR__ . '/../views/about.php';
+        });
+    };
+    ```
+    
+    <Tip>
+    Web routes return a function that receives the RouteCollector, keeping route definitions clean and modular.
+    </Tip>
+  </Step>
+  
+  <Step title="Create API Routes">
+    Create `routes/api.php` for your REST API endpoints:
+    
+    ```php routes/api.php
+    <?php
+    
+    use FastRoute\RouteCollector;
+    
+    return function (RouteCollector $r) {
+        
+        // Simple GET endpoint
+        $r->addRoute('GET', '/api/test', 'test_get');
+        
+        // POST endpoint
+        $r->addRoute('POST', '/api/test', 'test_post');
+        
+        // Resource endpoints
+        $r->addRoute('GET', '/api/items', 'items_get');
+        $r->addRoute('POST', '/api/items', 'items_post');
+        
+        // Route with parameters
+        $r->get('/api/test/{id:\d+}/test/{id2:\d+}', 'getid');
+        
+        // DELETE endpoint with parameter
+        $r->delete('/api/test/delete/{id:\d+}', 'delete');
+    };
+    ```
+    
+    <Note>
+    Route parameters use regex patterns like `{id:\d+}` to validate input. The `\d+` pattern ensures the parameter is numeric.
+    </Note>
+  </Step>
+  
+  <Step title="Define Route Handlers">
+    Add handler functions to `index.php` (after the switch statement):
+    
+    ```php index.php
+    // Handlers for the routes
+    
+    function test_get() {
+        echo json_encode(["message" => "This is the test route (GET)"]);
+    }
+    
+    function test_post() {
+        $data = json_decode(file_get_contents('php://input'), true);
+        echo json_encode(["message" => "POST request received", "data" => $data]);
+    }
+    
+    function items_get() {
+        echo json_encode(["items" => ["item1", "item2", "item3"]]);
+    }
+    
+    function items_post() {
+        $data = json_decode(file_get_contents('php://input'), true);
+        echo json_encode(["message" => "Item created", "item" => $data]);
+    }
+    
+    function getid($vars) {
+        $id = $vars['id'];
+        $id2 = $vars['id2'];
+        echo json_encode(["id" => $id, "id2" => $id2]);
+    }
+    
+    function delete($vars) {
+        echo json_encode(["message" => "Deleted item", "id" => $vars['id']]);
+    }
+    ```
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Using Route Groups
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+For better organization, you can group related routes with a common prefix:
 
-### Step 3: Go live
+```php routes/api.php
+$r->addGroup('/api/projects', function (FastRoute\RouteCollector $r) {
+    $r->get('/', function() {
+        echo json_encode(["message" => "List all projects"]);
+    });
+    
+    $r->get('/testing/test', function() {
+        echo json_encode(["message" => "Testing endpoint"]);
+    });
+});
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+$r->addGroup('/api/tasks', function (FastRoute\RouteCollector $r) {
+    $r->get('/', function() {
+        echo json_encode(["message" => "List all tasks"]);
+    });
+});
+```
 
-## Next steps
+<Tip>
+Route groups are perfect for organizing API versions (e.g., `/api/v1/`, `/api/v2/`) or feature modules.
+</Tip>
 
-Now that you have your docs running, explore these key features:
+## Testing Your Routes
 
-<CardGroup cols={2}>
+Test your API endpoints using curl:
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+<CodeGroup>
+```bash GET Request
+curl http://localhost/api/test
+```
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+```bash POST Request
+curl -X POST http://localhost/api/test \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Test Item"}'
+```
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+```bash Route Parameters
+curl http://localhost/api/test/123/test/456
+```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+```bash DELETE Request
+curl -X DELETE http://localhost/api/test/delete/123
+```
+</CodeGroup>
 
-</CardGroup>
+## Using Closures vs Named Functions
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+FastRoute supports both closures and named functions as handlers:
+
+<CodeGroup>
+```php Closure Handler
+$r->get('/api/status', function() {
+    echo json_encode(["status" => "online"]);
+});
+```
+
+```php Named Function Handler
+$r->get('/api/status', 'status_handler');
+
+// Define the function
+function status_handler() {
+    echo json_encode(["status" => "online"]);
+}
+```
+
+```php Class Method Handler
+$obj = new ApiController();
+
+$r->get('/api/class', function() use($obj) {
+    $obj->hello();
+});
+```
+</CodeGroup>
+
+<Info>
+Closures are convenient for simple routes, while named functions or class methods are better for complex logic that you want to test or reuse.
+</Info>
+
+## Common Patterns
+
+### Dynamic Route Parameters
+
+Use custom regex patterns to validate route parameters:
+
+```php
+// Numeric ID only
+$r->get('/user/{id:\d+}', 'get_user');
+
+// Alphanumeric slug
+$r->get('/post/{slug:[a-z0-9-]+}', 'get_post');
+
+// UUID pattern
+$r->get('/resource/{uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}}', 'get_resource');
+```
+
+### Handling JSON Requests
+
+```php
+function create_item($vars) {
+    // Parse JSON body
+    $data = json_decode(file_get_contents('php://input'), true);
+    
+    // Validate and process
+    if (!$data) {
+        header('HTTP/1.1 400 Bad Request');
+        echo json_encode(["error" => "Invalid JSON"]);
+        return;
+    }
+    
+    // Handle the data
+    echo json_encode(["success" => true, "data" => $data]);
+}
+```
+
+## What's Next?
+
+You now have a working FastRoute application! Here are some next steps:
+
+- Add authentication middleware
+- Implement error handling
+- Connect to a database
+- Build a complete REST API
+- Add request validation
+
+<Warning>
+Remember to add proper error handling and security measures before deploying to production.
+</Warning>

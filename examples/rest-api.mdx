@@ -1,0 +1,138 @@
+---
+title: "REST API Routes"
+description: "Build RESTful APIs with FastRoute"
+---
+
+## Introduction
+
+FastRoute makes it easy to build RESTful APIs by supporting all HTTP methods and allowing you to define multiple routes for the same URI with different methods.
+
+## CRUD Operations
+
+Here's an example of implementing CRUD operations for an API resource:
+
+```php
+$r->addRoute('GET', '/api/test', 'test_get');
+$r->addRoute('POST', '/api/test', 'test_post');
+$r->addRoute('GET', '/api/items', 'items_get');
+$r->addRoute('POST', '/api/items', 'items_post');
+$r->addRoute('GET', '/api/items/1', 'item_get_1');
+```
+
+## Handler Functions
+
+Each route references a handler function that processes the request:
+
+<CodeGroup>
+```php GET Handler
+function test_get() {
+    echo json_encode(["message" => "This is the test route (GET)"]);
+}
+```
+
+```php POST Handler
+function test_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "POST request received", "data" => json_encode($data)]);
+}
+```
+
+```php List Items
+function items_get() {
+    echo json_encode(["items" => ["item1", "item2", "item3"]]);
+}
+```
+
+```php Create Item
+function items_post() {
+    $data = json_decode(file_get_contents('php://input'), true);
+    echo json_encode(["message" => "Item created", "item" => $data]);
+}
+```
+</CodeGroup>
+
+## Complete REST API Example
+
+Here's a complete example showing a RESTful API implementation:
+
+```php routes/api.php
+<?php
+
+use FastRoute\RouteCollector;
+
+return function (RouteCollector $r) {
+    // GET: Retrieve all items
+    $r->addRoute('GET', '/api/items', 'items_get');
+    
+    // POST: Create a new item
+    $r->addRoute('POST', '/api/items', 'items_post');
+    
+    // GET: Retrieve a specific item
+    $r->addRoute('GET', '/api/items/1', 'item_get_1');
+};
+```
+
+## Content Type Headers
+
+For API routes, set the appropriate content type header:
+
+```php index.php
+if (strpos($uri, '/api/') === 0) {
+    header('Content-Type: application/json; charset=utf-8');
+} else {
+    header('Content-Type: text/html; charset=utf-8');
+}
+```
+
+## Route Groups
+
+Organize related API routes using groups:
+
+```php
+$r->addGroup('/api/projects', function (FastRoute\RouteCollector $r) use($obj) {
+    $r->get('/testing/test', function() use($obj) {
+        $obj->hello();
+    });
+    $r->get("/", function() use($obj) {
+        $obj->display(1);
+    });
+});
+
+$r->addGroup('/api/tasks', function (FastRoute\RouteCollector $r) use($obj) {
+    $r->get("/", function() use($obj) {
+        $obj->display(2);
+    });
+});
+```
+
+<Tip>
+Route groups automatically prefix all routes within the group, making it easy to organize your API endpoints.
+</Tip>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use HTTP Methods" icon="globe">
+    Use appropriate HTTP methods (GET, POST, PUT, DELETE) for different operations
+  </Card>
+  <Card title="JSON Responses" icon="code">
+    Always return JSON responses for API endpoints
+  </Card>
+  <Card title="Group Related Routes" icon="layer-group">
+    Use route groups to organize related endpoints
+  </Card>
+  <Card title="Handle Input" icon="database">
+    Parse request body using `file_get_contents('php://input')`
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Dynamic Parameters" href="/examples/dynamic-parameters" icon="brackets-curly">
+    Add dynamic parameters to your routes
+  </Card>
+  <Card title="HTTP Methods" href="/examples/http-methods" icon="list">
+    Learn about all available HTTP methods
+  </Card>
+</CardGroup>
